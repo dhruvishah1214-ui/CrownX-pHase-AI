@@ -18,7 +18,31 @@ import { SessionDrawer } from './components/SessionDrawer';
 import { BookSessionModal } from './components/BookSessionModal';
 import { DeployGuideModal } from './components/DeployGuideModal';
 
-const MANTHAN_PIN = import.meta.env.VITE_MANTHAN_PIN || '2027';
+const MANTHAN_PIN = import.meta.env.VITE_MANTHAN_PIN || '2012';
+
+function computeMonthBuckets(monthObj, sessions) {
+  const mSessions = sessions.filter((s) => s.month === monthObj.id && s.bookingStatus !== 'Open Slot');
+  const isMain = (s) => (s.sessionKind || 'Main Session') !== 'Support Session';
+  const used = {
+    mainInPerson: mSessions.filter((s) => isMain(s) && s.mode === 'In-Person').length,
+    mainOnline: mSessions.filter((s) => isMain(s) && s.mode === 'Online').length,
+    supportInPerson: mSessions.filter((s) => !isMain(s) && s.mode === 'In-Person').length,
+    supportOnline: mSessions.filter((s) => !isMain(s) && s.mode === 'Online').length,
+  };
+  const q = monthObj.quotas;
+  const left = {
+    mainInPerson: Math.max(0, q.mainInPerson - used.mainInPerson),
+    mainOnline: Math.max(0, q.mainOnline - used.mainOnline),
+    supportInPerson: Math.max(0, q.supportInPerson - used.supportInPerson),
+    supportOnline: Math.max(0, q.supportOnline - used.supportOnline),
+  };
+  const parts = [];
+  if (q.mainInPerson > 0) parts.push(`${left.mainInPerson}/${q.mainInPerson} Main In-Person`);
+  if (q.mainOnline > 0) parts.push(`${left.mainOnline}/${q.mainOnline} Main Online`);
+  if (q.supportInPerson > 0) parts.push(`${left.supportInPerson}/${q.supportInPerson} Support In-Person`);
+  if (q.supportOnline > 0) parts.push(`${left.supportOnline}/${q.supportOnline} Support Online`);
+  return { used, left, parts };
+}
 
 export default function App() {
   const {
@@ -87,6 +111,7 @@ export default function App() {
     const monthScheduled = monthSessions.filter(
       (s) => s.bookingStatus === 'Confirmed' || s.bookingStatus === 'HOD Requested'
     ).length;
+    const activeBuckets = computeMonthBuckets(activeMonth, sessions);
     return {
       totalPlanned,
       totalDone,
@@ -96,9 +121,10 @@ export default function App() {
       totalRemaining: Math.max(0, totalPlanned - totalDone),
       monthDone,
       monthScheduled,
+      activeBuckets,
       pctDone: Math.round((totalDone / totalPlanned) * 100),
     };
-  }, [sessions, activeMonth.id]);
+  }, [sessions, activeMonth]);
 
   const [showPlanBreakdown, setShowPlanBreakdown] = useState(false);
 
@@ -228,9 +254,11 @@ export default function App() {
           </div>
 
           <div className="plan-tally-sub">
-            <strong>{activeMonth.shortLabel}:</strong> {activeMonth.planText} —{' '}
-            <strong>{activeMonth.plannedTotal} planned</strong> ·{' '}
-            <span>{stats.monthDone} done</span> · <span>{stats.monthScheduled} scheduled</span>
+            <strong>{activeMonth.shortLabel} Remaining:</strong>{' '}
+            {stats.activeBuckets.parts.join(' · ')}
+            <span style={{ color: 'var(--text-soft)' }}>
+              {' '}({stats.monthDone} done · {stats.monthScheduled} booked of {activeMonth.plannedTotal})
+            </span>
           </div>
 
           {showPlanBreakdown && (
@@ -238,9 +266,7 @@ export default function App() {
               {MONTHS.map((m) => {
                 const mList = sessions.filter((s) => s.month === m.id);
                 const mDone = mList.filter((s) => s.bookingStatus === 'Completed').length;
-                const mBooked = mList.filter(
-                  (s) => s.bookingStatus === 'Confirmed' || s.bookingStatus === 'HOD Requested'
-                ).length;
+                const mBuckets = computeMonthBuckets(m, sessions);
                 return (
                   <div key={m.id} className="plan-breakdown-item">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
@@ -252,8 +278,8 @@ export default function App() {
                     <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                       {m.modeSummary} · {m.planText}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-soft)', marginTop: 3 }}>
-                      {mBooked} booked on calendar · {Math.max(0, m.plannedTotal - mBooked - mDone)} open slots to assign
+                    <div style={{ fontSize: 11, color: 'var(--text)', fontWeight: 600, marginTop: 4 }}>
+                      Left to book: {mBuckets.parts.join(' · ')}
                     </div>
                   </div>
                 );
@@ -385,6 +411,7 @@ export default function App() {
           key={`${bookingPrefillDate}-${bookingPrefillSlot?.deptId || 'default'}`}
           departments={departments}
           unavailableDates={unavailableDates}
+          sessions={sessions}
           roleMode={roleMode}
           prefillDate={bookingPrefillDate}
           prefillSlot={bookingPrefillSlot}
@@ -421,7 +448,7 @@ export default function App() {
             <form onSubmit={handlePinSubmit}>
               <div className="panel-body">
                 <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-soft)' }}>
-                  Enter PIN to unlock slot confirmations, unavailable date blocking, and scope edits (prevents accidental HOD edits).
+                  Enter passcode to unlock slot confirmations, unavailable date blocking, and scope edits.
                 </p>
                 <div className="field-group">
                   <label className="field-label" htmlFor="manthan-pin-input">Passcode</label>
@@ -435,12 +462,12 @@ export default function App() {
                       setPinInput(e.target.value);
                       setPinError(false);
                     }}
-                    placeholder="Enter 4-digit PIN (default: 2027)"
+                    placeholder="Enter passcode"
                   />
                 </div>
                 {pinError && (
                   <div style={{ fontSize: 12, color: 'var(--red)', fontWeight: 600 }}>
-                    Incorrect PIN. Please try again.
+                    Incorrect passcode. Please try again.
                   </div>
                 )}
               </div>

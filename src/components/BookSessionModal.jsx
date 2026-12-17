@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, CalendarPlus, Ban, Lock } from 'lucide-react';
+import { MONTHS } from '../data/initialData';
 import { formatNiceDate } from '../utils/date';
 
 export function BookSessionModal({
   departments,
   unavailableDates,
+  sessions = [],
   roleMode,
   prefillDate,
   prefillSlot,
@@ -40,6 +42,31 @@ export function BookSessionModal({
 
   const itAdminLocked = deptId === 'it-admin' && roleMode !== 'manthan';
   const blockedEntry = unavailableDates.find((u) => u.date === date);
+
+  const selectedBucketInfo = useMemo(() => {
+    const monthId = date.slice(0, 7);
+    const monthObj = MONTHS.find((m) => m.id === monthId);
+    if (!monthObj) return null;
+    const isMain = sessionKind !== 'Support Session';
+    const key =
+      isMain && mode === 'In-Person'
+        ? 'mainInPerson'
+        : isMain && mode === 'Online'
+        ? 'mainOnline'
+        : !isMain && mode === 'In-Person'
+        ? 'supportInPerson'
+        : 'supportOnline';
+    const planned = monthObj.quotas[key];
+    const used = sessions.filter(
+      (s) =>
+        s.month === monthId &&
+        s.bookingStatus !== 'Open Slot' &&
+        ((s.sessionKind || 'Main Session') !== 'Support Session') === isMain &&
+        s.mode === mode
+    ).length;
+    const remaining = Math.max(0, planned - used);
+    return { monthLabel: monthObj.shortLabel, planned, used, remaining };
+  }, [date, sessionKind, mode, sessions]);
 
   const handleDeptChange = (val) => {
     setDeptId(val);
@@ -201,6 +228,27 @@ export function BookSessionModal({
             {itAdminLocked && (
               <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '10px 12px', borderRadius: 8, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Lock size={14} /> IT &amp; Admin slots are reserved and kept empty for separate scheduling.
+              </div>
+            )}
+
+            {selectedBucketInfo && (
+              <div
+                style={{
+                  fontSize: 12,
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  border: `1px solid ${selectedBucketInfo.remaining === 0 ? '#fde68a' : '#bfdbfe'}`,
+                  background: selectedBucketInfo.remaining === 0 ? '#fffbeb' : '#eff6ff',
+                  color: selectedBucketInfo.remaining === 0 ? '#92400e' : '#1e40af',
+                }}
+              >
+                {selectedBucketInfo.planned === 0 ? (
+                  <>No {mode} {sessionKind}s are planned in {selectedBucketInfo.monthLabel}. Consider switching Mode.</>
+                ) : selectedBucketInfo.remaining === 0 ? (
+                  <>All {selectedBucketInfo.planned} {mode} {sessionKind} slots for {selectedBucketInfo.monthLabel} are already booked.</>
+                ) : (
+                  <><strong>{selectedBucketInfo.remaining} of {selectedBucketInfo.planned}</strong> {mode} {sessionKind} slots left in {selectedBucketInfo.monthLabel}.</>
+                )}
               </div>
             )}
 
