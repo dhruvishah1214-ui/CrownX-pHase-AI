@@ -3,6 +3,8 @@ import {
   Calendar,
   CalendarPlus,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Database,
   Layers,
@@ -20,8 +22,14 @@ import { DeployGuideModal } from './components/DeployGuideModal';
 
 const MANTHAN_PIN = import.meta.env.VITE_MANTHAN_PIN || '2012';
 
-function computeMonthBuckets(monthObj, sessions) {
-  const mSessions = sessions.filter((s) => s.month === monthObj.id && s.bookingStatus !== 'Open Slot');
+function computeMonthStats(monthObj, sessions) {
+  const mSessions = sessions.filter(
+    (s) => s.month === monthObj.id && s.bookingStatus !== 'Open Slot'
+  );
+  const requested = mSessions.filter((s) => s.bookingStatus === 'HOD Requested').length;
+  const confirmed = mSessions.filter((s) => s.bookingStatus === 'Confirmed').length;
+  const done = mSessions.filter((s) => s.bookingStatus === 'Completed').length;
+
   const isMain = (s) => (s.sessionKind || 'Main Session') !== 'Support Session';
   const used = {
     mainInPerson: mSessions.filter((s) => isMain(s) && s.mode === 'In-Person').length,
@@ -36,12 +44,14 @@ function computeMonthBuckets(monthObj, sessions) {
     supportInPerson: Math.max(0, q.supportInPerson - used.supportInPerson),
     supportOnline: Math.max(0, q.supportOnline - used.supportOnline),
   };
-  const parts = [];
-  if (q.mainInPerson > 0) parts.push(`${left.mainInPerson}/${q.mainInPerson} Main In-Person`);
-  if (q.mainOnline > 0) parts.push(`${left.mainOnline}/${q.mainOnline} Main Online`);
-  if (q.supportInPerson > 0) parts.push(`${left.supportInPerson}/${q.supportInPerson} Support In-Person`);
-  if (q.supportOnline > 0) parts.push(`${left.supportOnline}/${q.supportOnline} Support Online`);
-  return { used, left, parts };
+  const remainingTotal = Math.max(0, monthObj.plannedTotal - (requested + confirmed + done));
+  const leftParts = [];
+  if (q.mainInPerson > 0) leftParts.push(`${left.mainInPerson} Main In-Person`);
+  if (q.mainOnline > 0) leftParts.push(`${left.mainOnline} Main Online`);
+  if (q.supportInPerson > 0) leftParts.push(`${left.supportInPerson} Support In-Person`);
+  if (q.supportOnline > 0) leftParts.push(`${left.supportOnline} Support Online`);
+
+  return { requested, confirmed, done, remainingTotal, leftParts };
 }
 
 export default function App() {
@@ -75,6 +85,7 @@ export default function App() {
   const [activeMonthId, setActiveMonthId] = useState('2027-01');
   const [deptFilter, setDeptFilter] = useState('all');
   const [modeFilter, setModeFilter] = useState('all');
+  const [showTrackerTable, setShowTrackerTable] = useState(true);
 
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
@@ -97,36 +108,23 @@ export default function App() {
     [sessions]
   );
 
-  const stats = useMemo(() => {
-    const totalPlanned = MONTHS.reduce((acc, m) => acc + m.plannedTotal, 0);
-    const completed = sessions.filter((s) => s.bookingStatus === 'Completed');
-    const totalDone = completed.length;
-    const mainDone = completed.filter((s) => (s.sessionKind || 'Main Session') === 'Main Session').length;
-    const supportDone = completed.filter((s) => s.sessionKind === 'Support Session').length;
-    const totalScheduled = sessions.filter(
-      (s) => s.bookingStatus === 'Confirmed' || s.bookingStatus === 'HOD Requested'
-    ).length;
-    const monthSessions = sessions.filter((s) => s.month === activeMonth.id);
-    const monthDone = monthSessions.filter((s) => s.bookingStatus === 'Completed').length;
-    const monthScheduled = monthSessions.filter(
-      (s) => s.bookingStatus === 'Confirmed' || s.bookingStatus === 'HOD Requested'
-    ).length;
-    const activeBuckets = computeMonthBuckets(activeMonth, sessions);
-    return {
-      totalPlanned,
-      totalDone,
-      mainDone,
-      supportDone,
-      totalScheduled,
-      totalRemaining: Math.max(0, totalPlanned - totalDone),
-      monthDone,
-      monthScheduled,
-      activeBuckets,
-      pctDone: Math.round((totalDone / totalPlanned) * 100),
-    };
-  }, [sessions, activeMonth]);
-
-  const [showPlanBreakdown, setShowPlanBreakdown] = useState(false);
+  const trackerRows = useMemo(() => {
+    const rows = MONTHS.map((m) => ({
+      month: m,
+      ...computeMonthStats(m, sessions),
+    }));
+    const totals = rows.reduce(
+      (acc, r) => ({
+        planned: acc.planned + r.month.plannedTotal,
+        requested: acc.requested + r.requested,
+        confirmed: acc.confirmed + r.confirmed,
+        done: acc.done + r.done,
+        remainingTotal: acc.remainingTotal + r.remainingTotal,
+      }),
+      { planned: 0, requested: 0, confirmed: 0, done: 0, remainingTotal: 0 }
+    );
+    return { rows, totals };
+  }, [sessions]);
 
   const handleOpenQuickBookDate = (dateStr) => {
     setBookingPrefillSlot(null);
@@ -217,73 +215,85 @@ export default function App() {
       </header>
 
       <main className="main-container" style={{ gap: 14 }}>
-        {/* Compact 3-Month Plan & Done Tally Bar */}
-        <section className="plan-tally-bar">
-          <div className="plan-tally-main">
+        {/* Single Unified 3-Month Session Tracker Table */}
+        <section className="tracker-card">
+          <div className="tracker-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                3-Month Plan: {stats.totalPlanned} Sessions
-              </span>
+              <strong style={{ fontSize: 13.5, color: 'var(--text)' }}>
+                3-Month Session Tracker ({trackerRows.totals.done} / {trackerRows.totals.planned} Done)
+              </strong>
               <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>
-                (Main: {stats.mainDone}/24 · Support: {stats.supportDone}/15 · IT &amp; Admin scheduled separately)
+                24 Main · 15 Support · IT &amp; Admin reserved separately
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="badge badge-completed">
-                  Done: {stats.totalDone} / {stats.totalPlanned}
-                </span>
-                <div className="tally-progress-track" title={`${stats.pctDone}% done`}>
-                  <div className="tally-progress-fill" style={{ width: `${stats.pctDone}%` }} />
-                </div>
-              </div>
-              <span className="badge badge-confirmed">
-                {stats.totalScheduled} Scheduled
-              </span>
-              <span className="badge badge-unrated">
-                {stats.totalRemaining} Left
-              </span>
-              <button
-                className="btn btn-ghost btn-sm"
-                style={{ padding: '3px 8px', fontSize: 12 }}
-                onClick={() => setShowPlanBreakdown(!showPlanBreakdown)}
-              >
-                {showPlanBreakdown ? 'Hide Plan' : 'View Month Plan'}
-              </button>
-            </div>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowTrackerTable(!showTrackerTable)}
+            >
+              {showTrackerTable ? (
+                <>Hide Table <ChevronUp size={14} /></>
+              ) : (
+                <>Show Table <ChevronDown size={14} /></>
+              )}
+            </button>
           </div>
 
-          <div className="plan-tally-sub">
-            <strong>{activeMonth.shortLabel} Remaining:</strong>{' '}
-            {stats.activeBuckets.parts.join(' · ')}
-            <span style={{ color: 'var(--text-soft)' }}>
-              {' '}({stats.monthDone} done · {stats.monthScheduled} booked of {activeMonth.plannedTotal})
-            </span>
-          </div>
-
-          {showPlanBreakdown && (
-            <div className="plan-breakdown-grid">
-              {MONTHS.map((m) => {
-                const mList = sessions.filter((s) => s.month === m.id);
-                const mDone = mList.filter((s) => s.bookingStatus === 'Completed').length;
-                const mBuckets = computeMonthBuckets(m, sessions);
-                return (
-                  <div key={m.id} className="plan-breakdown-item">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                      <strong style={{ fontSize: 12.5 }}>{m.label}</strong>
-                      <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent)' }}>
-                        {mDone} / {m.plannedTotal} done
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {m.modeSummary} · {m.planText}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text)', fontWeight: 600, marginTop: 4 }}>
-                      Left to book: {mBuckets.parts.join(' · ')}
-                    </div>
-                  </div>
-                );
-              })}
+          {showTrackerTable && (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tracker-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Plan</th>
+                    <th className="num-col">Requested</th>
+                    <th className="num-col">Confirmed</th>
+                    <th className="num-col">Done</th>
+                    <th>Unbooked Left</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {trackerRows.rows.map((r) => (
+                    <tr
+                      key={r.month.id}
+                      className={activeMonthId === r.month.id ? 'tracker-row-active' : ''}
+                      onClick={() => {
+                        setActiveMonthId(r.month.id);
+                        setActiveTab('calendar');
+                      }}
+                    >
+                      <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{r.month.shortLabel}</td>
+                      <td style={{ color: 'var(--text-muted)' }}>
+                        <strong>{r.month.plannedTotal}</strong> · {r.month.planText}
+                      </td>
+                      <td className="num-col">
+                        <span style={{ color: r.requested > 0 ? 'var(--amber)' : 'var(--text-soft)', fontWeight: 700 }}>
+                          {r.requested}
+                        </span>
+                      </td>
+                      <td className="num-col">
+                        <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{r.confirmed}</span>
+                      </td>
+                      <td className="num-col">
+                        <span style={{ color: 'var(--green)', fontWeight: 700 }}>{r.done}</span>
+                      </td>
+                      <td style={{ color: 'var(--text-muted)' }}>
+                        <strong>{r.remainingTotal}</strong>{' '}
+                        <span style={{ fontSize: 11.5, color: 'var(--text-soft)' }}>
+                          ({r.leftParts.join(' · ')})
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="tracker-total-row">
+                    <td>Total</td>
+                    <td>{trackerRows.totals.planned} Sessions (24 Main · 15 Support)</td>
+                    <td className="num-col">{trackerRows.totals.requested}</td>
+                    <td className="num-col">{trackerRows.totals.confirmed}</td>
+                    <td className="num-col">{trackerRows.totals.done}</td>
+                    <td>{trackerRows.totals.remainingTotal} unbooked</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           )}
         </section>
