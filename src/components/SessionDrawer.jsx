@@ -337,6 +337,20 @@ export function SessionDrawer({
 
             <div className="two-col">
               <div className="field-group">
+                <label className="field-label" htmlFor="sess-status">Status</label>
+                <select
+                  id="sess-status"
+                  className="select"
+                  disabled={!canEditManthan}
+                  value={bookingStatus}
+                  onChange={(e) => setBookingStatus(e.target.value)}
+                >
+                  <option value="HOD Requested">HOD Requested</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+              <div className="field-group">
                 <label className="field-label" htmlFor="sess-conf">Confidence</label>
                 <select id="sess-conf" className="select" disabled={!canEditManthan} value={phazeConfidence} onChange={(e) => setPhazeConfidence(e.target.value)}>
                   <option value="Not Rated">Not Rated</option>
@@ -345,22 +359,27 @@ export function SessionDrawer({
                   <option value="Needs Attention">Needs Attention</option>
                 </select>
               </div>
-              <div className="field-group">
-                <label className="field-label" htmlFor="sess-link">Prompt / App Link</label>
-                <input id="sess-link" className="input" disabled={!canEditManthan} value={deliverableLink} onChange={(e) => setDeliverableLink(e.target.value)} placeholder="https://..." />
-              </div>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="sess-link">Prompt / App Link</label>
+              <input id="sess-link" className="input" disabled={!canEditManthan} value={deliverableLink} onChange={(e) => setDeliverableLink(e.target.value)} placeholder="https://..." />
             </div>
 
             {canEditManthan && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {bookingStatus === 'HOD Requested' && (
-                  <button className="btn btn-accent btn-sm" onClick={() => handleSave('Confirmed')}>
+                  <button type="button" className="btn btn-accent btn-sm" onClick={() => handleSave('Confirmed')}>
                     <CheckCircle2 size={14} /> Confirm Slot
                   </button>
                 )}
-                {bookingStatus !== 'Completed' && (
-                  <button className="btn btn-primary btn-sm" onClick={() => handleSave('Completed')}>
+                {bookingStatus !== 'Completed' ? (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => handleSave('Completed')}>
                     <Sparkles size={14} /> Mark Completed
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSave('Confirmed')}>
+                    Revert to Confirmed
                   </button>
                 )}
               </div>
