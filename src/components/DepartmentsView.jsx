@@ -259,9 +259,7 @@ export function DepartmentsView({
           </h3>
           {deptSessions.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--text-soft)', padding: '12px 14px', background: 'var(--surface-muted)', borderRadius: 10, border: '1px dashed var(--border-strong)' }}>
-              {activeDept.id === 'it-admin'
-                ? 'No sessions booked yet — click Book Session to schedule the combined online session (2h IT + 2h Admin).'
-                : 'No sessions booked yet.'}
+              No sessions booked yet.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

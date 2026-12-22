@@ -136,9 +136,9 @@ export default function App() {
     setBookingPrefillSlot({
       deptId,
       date: `${activeMonthId}-13`,
-      mode: deptId === 'it-admin' || activeMonthId === '2027-03' ? 'Online' : 'In-Person',
-      durationHours: deptId === 'it-admin' ? 4 : 3.5,
-      time: deptId === 'it-admin' ? '10:30 – 14:30' : '14:00 – 17:30',
+      mode: activeMonthId === '2027-03' ? 'Online' : 'In-Person',
+      durationHours: 3.5,
+      time: '14:00 – 17:30',
     });
     setBookingModalOpen(true);
   };
@@ -422,7 +422,6 @@ export default function App() {
           departments={departments}
           unavailableDates={unavailableDates}
           sessions={sessions}
-          roleMode={roleMode}
           prefillDate={bookingPrefillDate}
           prefillSlot={bookingPrefillSlot}
           onClose={() => setBookingModalOpen(false)}

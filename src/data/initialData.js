@@ -88,13 +88,13 @@ export const INITIAL_DEPARTMENTS = [
   },
   {
     id: 'it-admin',
-    name: 'IT & Admin (2h + 2h)',
+    name: 'IT & Admin',
     shortName: 'IT & Admin',
     hod: 'Nikhil (IT) / Admin Team',
     color: '#0F766E',
     bg: '#F0FDFA',
     confidence: 'Not Rated',
-    note: 'Combined 4-hour online session (2h IT + 2h Admin).',
+    note: 'IT operations, CCTV backup checklists, ERP support & facility maintenance.',
   },
   {
     id: 'marketing',
@@ -153,10 +153,10 @@ export const INITIAL_REQUIREMENTS = [
   { id: 'r-trn-2', deptId: 'training', category: 'Lovable & Supabase', title: 'Triggers, pop-up notifications & reminders', done: false },
   { id: 'r-trn-3', deptId: 'training', category: 'Lovable & Supabase', title: 'Admin/backend access + Supabase DB training', done: false },
 
-  // IT & Admin (Combined 2h + 2h)
-  { id: 'r-it-1', deptId: 'it-admin', category: 'IT (2 hrs)', title: 'Internal ticketing, asset handovers & ERP tracker', done: false },
-  { id: 'r-it-2', deptId: 'it-admin', category: 'IT (2 hrs)', title: 'Automated CCTV backup & daily EMR checklists', done: false },
-  { id: 'r-adm-1', deptId: 'it-admin', category: 'Admin (2 hrs)', title: 'Facility maintenance helpdesk & AMC tracker', done: false },
+  // IT & Admin
+  { id: 'r-it-1', deptId: 'it-admin', category: 'IT', title: 'Internal ticketing, asset handovers & ERP tracker', done: false },
+  { id: 'r-it-2', deptId: 'it-admin', category: 'IT', title: 'Automated CCTV backup & daily EMR checklists', done: false },
+  { id: 'r-adm-1', deptId: 'it-admin', category: 'Admin', title: 'Facility maintenance helpdesk & AMC tracker', done: false },
 
   // Marketing
   { id: 'r-mkt-1', deptId: 'marketing', category: 'Workflows', title: 'Vet Buddy list cleaning & ad/revenue reports', done: false },

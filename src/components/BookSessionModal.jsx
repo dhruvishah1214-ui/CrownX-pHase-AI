@@ -7,7 +7,6 @@ export function BookSessionModal({
   departments,
   unavailableDates,
   sessions = [],
-  roleMode,
   prefillDate,
   prefillSlot,
   onClose,
@@ -69,12 +68,6 @@ export function BookSessionModal({
 
   const handleDeptChange = (val) => {
     setDeptId(val);
-    if (val === 'it-admin') {
-      setMode('Online');
-      setSessionKind('Main Session');
-      setDurationHours(4);
-      setTime('10:30 – 14:30');
-    }
   };
 
   const handleKindChange = (kind) => {
@@ -83,8 +76,8 @@ export function BookSessionModal({
       setDurationHours(2);
       setTime('11:00 – 13:00');
     } else {
-      setDurationHours(deptId === 'it-admin' ? 4 : 3.5);
-      setTime(deptId === 'it-admin' ? '10:30 – 14:30' : '14:00 – 17:30');
+      setDurationHours(3.5);
+      setTime('14:00 – 17:30');
     }
   };
 
@@ -96,11 +89,7 @@ export function BookSessionModal({
       sessionKind === 'Support Session'
         ? `${deptObj?.shortName || deptObj?.name} Support`
         : `${deptObj?.shortName || deptObj?.name} Session`;
-    const finalTitle =
-      title.trim() ||
-      (deptId === 'it-admin'
-        ? 'IT & Admin Combined (2h IT + 2h Admin)'
-        : defaultLabel);
+    const finalTitle = title.trim() || defaultLabel;
 
     onSubmitBooking({
       existingSlotId: prefillSlot?.id || null,
@@ -115,7 +104,7 @@ export function BookSessionModal({
         title: finalTitle,
         attendees: attendees.trim() || deptObj?.hod || 'Department Team',
         hodRequestNote: hodRequestNote.trim(),
-        splitDetails: deptId === 'it-admin' ? '2h IT + 2h Admin' : '',
+        splitDetails: '',
       },
     });
     onClose();

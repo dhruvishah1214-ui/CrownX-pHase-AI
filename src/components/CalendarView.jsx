@@ -98,10 +98,7 @@ export function CalendarView({
     [activeMonth.year, activeMonth.monthIndex]
   );
 
-  const emptyMessage =
-    deptFilter === 'it-admin'
-      ? 'No IT & Admin sessions booked yet — click Book Session to schedule the combined online session (2h IT + 2h Admin).'
-      : `No sessions scheduled for this filter in ${activeMonth.label}.`;
+  const emptyMessage = `No sessions scheduled for this filter in ${activeMonth.label}.`;
 
   return (
     <div className="calendar-card">
