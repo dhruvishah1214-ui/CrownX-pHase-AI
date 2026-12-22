@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef } from 'react';
-import { Plus, Trash2, CalendarPlus, Calendar, Lock, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, CalendarPlus, Calendar, RotateCcw } from 'lucide-react';
 import { ConfidenceBadge, ModeBadge, StatusBadge } from './Badges';
 import { formatNiceDate } from '../utils/date';
 
@@ -42,8 +42,6 @@ export function DepartmentsView({
     () => sessions.filter((s) => s.deptId === activeDept?.id),
     [sessions, activeDept]
   );
-
-  const isItAdminLocked = activeDept?.id === 'it-admin' && roleMode !== 'manthan';
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -136,18 +134,12 @@ export function DepartmentsView({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {isItAdminLocked ? (
-              <span className="badge badge-unrated" style={{ padding: '6px 10px' }}>
-                <Lock size={12} /> Slots reserved (assigned separately)
-              </span>
-            ) : (
-              <button
-                className="btn btn-accent btn-sm"
-                onClick={() => onOpenBookingForDept(activeDept.id)}
-              >
-                <CalendarPlus size={14} /> Book Session
-              </button>
-            )}
+            <button
+              className="btn btn-accent btn-sm"
+              onClick={() => onOpenBookingForDept(activeDept.id)}
+            >
+              <CalendarPlus size={14} /> Book Session
+            </button>
           </div>
         </div>
 
@@ -268,7 +260,7 @@ export function DepartmentsView({
           {deptSessions.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--text-soft)', padding: '12px 14px', background: 'var(--surface-muted)', borderRadius: 10, border: '1px dashed var(--border-strong)' }}>
               {activeDept.id === 'it-admin'
-                ? 'Slots intentionally kept empty — combined online dates (2h IT + 2h Admin) will be scheduled separately.'
+                ? 'No sessions booked yet — click Book Session to schedule the combined online session (2h IT + 2h Admin).'
                 : 'No sessions booked yet.'}
             </div>
           ) : (

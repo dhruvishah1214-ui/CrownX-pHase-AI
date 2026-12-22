@@ -100,7 +100,7 @@ export function CalendarView({
 
   const emptyMessage =
     deptFilter === 'it-admin'
-      ? 'IT & Admin slots are intentionally empty — combined online dates (2h IT + 2h Admin) will be assigned separately.'
+      ? 'No IT & Admin sessions booked yet — click Book Session to schedule the combined online session (2h IT + 2h Admin).'
       : `No sessions scheduled for this filter in ${activeMonth.label}.`;
 
   return (
@@ -355,7 +355,7 @@ export function CalendarView({
               </span>
             </div>
             <span style={{ fontSize: 11.5, color: 'var(--text-soft)' }}>
-              All unmarked dates are open · IT &amp; Admin slots reserved
+              All unmarked dates are open for booking
             </span>
           </div>
         </>

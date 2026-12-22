@@ -223,7 +223,7 @@ export default function App() {
                 3-Month Session Tracker ({trackerRows.totals.done} / {trackerRows.totals.planned} Done)
               </strong>
               <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>
-                24 Main · 15 Support · IT &amp; Admin reserved separately
+                24 Main · 15 Support
               </span>
             </div>
             <button

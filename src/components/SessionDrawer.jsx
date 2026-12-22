@@ -70,8 +70,8 @@ export function SessionDrawer({
 
   const dept = departments.find((d) => d.id === session.deptId);
   const canEditManthan = roleMode === 'manthan';
-  const canRemove = roleMode === 'manthan' || (roleMode === 'hod' && session.deptId !== 'it-admin');
-  const canEditSchedule = canRemove;
+  const canRemove = true;
+  const canEditSchedule = true;
 
   const handleSave = (overrideStatus) => {
     const scheduleChanged =

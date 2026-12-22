@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, CalendarPlus, Ban, Lock } from 'lucide-react';
+import { X, CalendarPlus, Ban } from 'lucide-react';
 import { MONTHS } from '../data/initialData';
 import { formatNiceDate } from '../utils/date';
 
@@ -40,7 +40,6 @@ export function BookSessionModal({
     };
   }, [onClose]);
 
-  const itAdminLocked = deptId === 'it-admin' && roleMode !== 'manthan';
   const blockedEntry = unavailableDates.find((u) => u.date === date);
 
   const selectedBucketInfo = useMemo(() => {
@@ -91,7 +90,7 @@ export function BookSessionModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (itAdminLocked || blockedEntry) return;
+    if (blockedEntry) return;
     const deptObj = departments.find((d) => d.id === deptId);
     const defaultLabel =
       sessionKind === 'Support Session'
@@ -163,14 +162,11 @@ export function BookSessionModal({
                   value={deptId}
                   onChange={(e) => handleDeptChange(e.target.value)}
                 >
-                  {departments.map((d) => {
-                    const disabled = d.id === 'it-admin' && roleMode !== 'manthan';
-                    return (
-                      <option key={d.id} value={d.id} disabled={disabled}>
-                        {disabled ? `${d.name} (Reserved)` : d.name}
-                      </option>
-                    );
-                  })}
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field-group">
@@ -222,12 +218,6 @@ export function BookSessionModal({
             {blockedEntry && (
               <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#991b1b', padding: '10px 12px', borderRadius: 8, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Ban size={14} /> Manthan is unavailable on {formatNiceDate(date)} ({blockedEntry.note}). Pick another date.
-              </div>
-            )}
-
-            {itAdminLocked && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '10px 12px', borderRadius: 8, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Lock size={14} /> IT &amp; Admin slots are reserved and kept empty for separate scheduling.
               </div>
             )}
 
@@ -293,7 +283,7 @@ export function BookSessionModal({
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-accent" disabled={itAdminLocked || Boolean(blockedEntry)}>
+            <button type="submit" className="btn btn-accent" disabled={Boolean(blockedEntry)}>
               Submit Request
             </button>
           </div>

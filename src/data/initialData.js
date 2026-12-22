@@ -94,7 +94,7 @@ export const INITIAL_DEPARTMENTS = [
     color: '#0F766E',
     bg: '#F0FDFA',
     confidence: 'Not Rated',
-    note: 'Slots kept empty — dates will be assigned separately.',
+    note: 'Combined 4-hour online session (2h IT + 2h Admin).',
   },
   {
     id: 'marketing',
