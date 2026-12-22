@@ -55,6 +55,19 @@ export const MONTHS = [
   },
 ];
 
+export const CARRY_FORWARD_QUOTA = {
+  id: 'carry-forward',
+  shortLabel: 'Carry-Forward',
+  plannedTotal: 1,
+  planText: 'Carried forward from previous sessions (any open date)',
+};
+
+export function getSessionKindLabel(sessionKind) {
+  if (sessionKind === 'Support Session') return 'Support';
+  if (sessionKind === 'Carry-Forward') return 'Carry-Forward';
+  return 'Main';
+}
+
 export const INITIAL_DEPARTMENTS = [
   {
     id: 'hr',

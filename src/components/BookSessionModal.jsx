@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, CalendarPlus, Ban } from 'lucide-react';
-import { MONTHS } from '../data/initialData';
+import { MONTHS, CARRY_FORWARD_QUOTA } from '../data/initialData';
 import { formatNiceDate } from '../utils/date';
 
 export function BookSessionModal({
@@ -42,6 +42,14 @@ export function BookSessionModal({
   const blockedEntry = unavailableDates.find((u) => u.date === date);
 
   const selectedBucketInfo = useMemo(() => {
+    if (sessionKind === 'Carry-Forward') {
+      const used = sessions.filter(
+        (s) => s.bookingStatus !== 'Open Slot' && s.sessionKind === 'Carry-Forward'
+      ).length;
+      const planned = CARRY_FORWARD_QUOTA.plannedTotal;
+      const remaining = Math.max(0, planned - used);
+      return { isCarryForward: true, planned, used, remaining };
+    }
     const monthId = date.slice(0, 7);
     const monthObj = MONTHS.find((m) => m.id === monthId);
     if (!monthObj) return null;
@@ -59,11 +67,12 @@ export function BookSessionModal({
       (s) =>
         s.month === monthId &&
         s.bookingStatus !== 'Open Slot' &&
+        s.sessionKind !== 'Carry-Forward' &&
         ((s.sessionKind || 'Main Session') !== 'Support Session') === isMain &&
         s.mode === mode
     ).length;
     const remaining = Math.max(0, planned - used);
-    return { monthLabel: monthObj.shortLabel, planned, used, remaining };
+    return { isCarryForward: false, monthLabel: monthObj.shortLabel, planned, used, remaining };
   }, [date, sessionKind, mode, sessions]);
 
   const handleDeptChange = (val) => {
@@ -88,6 +97,8 @@ export function BookSessionModal({
     const defaultLabel =
       sessionKind === 'Support Session'
         ? `${deptObj?.shortName || deptObj?.name} Support`
+        : sessionKind === 'Carry-Forward'
+        ? `${deptObj?.shortName || deptObj?.name} Carry-Forward`
         : `${deptObj?.shortName || deptObj?.name} Session`;
     const finalTitle = title.trim() || defaultLabel;
 
@@ -168,6 +179,7 @@ export function BookSessionModal({
                 >
                   <option value="Main Session">Main Session (3–4 hrs · Manthan)</option>
                   <option value="Support Session">Support Session (2 hrs · Phaze Team)</option>
+                  <option value="Carry-Forward">Carry-Forward Session (Previous Batch · 1 slot)</option>
                 </select>
               </div>
             </div>
@@ -221,7 +233,13 @@ export function BookSessionModal({
                   color: selectedBucketInfo.remaining === 0 ? '#92400e' : '#1e40af',
                 }}
               >
-                {selectedBucketInfo.planned === 0 ? (
+                {selectedBucketInfo.isCarryForward ? (
+                  selectedBucketInfo.remaining === 0 ? (
+                    <>The {selectedBucketInfo.planned} Carry-Forward slot is already booked.</>
+                  ) : (
+                    <><strong>{selectedBucketInfo.remaining} of {selectedBucketInfo.planned}</strong> Carry-Forward slot left (usable on any open date).</>
+                  )
+                ) : selectedBucketInfo.planned === 0 ? (
                   <>No {mode} {sessionKind}s are planned in {selectedBucketInfo.monthLabel}. Consider switching Mode.</>
                 ) : selectedBucketInfo.remaining === 0 ? (
                   <>All {selectedBucketInfo.planned} {mode} {sessionKind} slots for {selectedBucketInfo.monthLabel} are already booked.</>

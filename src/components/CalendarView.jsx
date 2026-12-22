@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar as CalendarIcon, List, Plus, Ban, X } from 'lucide-react';
 import { ModeBadge, StatusBadge, ConfidenceBadge } from './Badges';
 import { formatNiceDate } from '../utils/date';
+import { getSessionKindLabel } from '../data/initialData';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -302,7 +303,7 @@ export function CalendarView({
                         >
                           <div className="pill-meta">
                             <span style={{ color: dept?.color || '#334155' }}>
-                              {s.time.split(' ')[0]} · {s.sessionKind === 'Support Session' ? 'Support' : s.mode}
+                              {s.time.split(' ')[0]} · {s.sessionKind === 'Support Session' || s.sessionKind === 'Carry-Forward' ? getSessionKindLabel(s.sessionKind) : s.mode}
                             </span>
                             <span>
                               {s.bookingStatus === 'HOD Requested'
@@ -394,7 +395,7 @@ export function CalendarView({
                           </td>
                           <td>
                             <div style={{ fontWeight: 700, color: dept?.color, fontSize: 12 }}>
-                              {dept?.name} · {s.sessionKind === 'Support Session' ? 'Support' : 'Main'}
+                              {dept?.name} · {getSessionKindLabel(s.sessionKind)}
                             </div>
                             <div style={{ fontWeight: 600 }}>{s.title}</div>
                           </td>
@@ -438,7 +439,7 @@ export function CalendarView({
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <span className="badge" style={{ background: '#ffffff', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                          {s.sessionKind === 'Support Session' ? 'Support' : 'Main'}
+                          {getSessionKindLabel(s.sessionKind)}
                         </span>
                         <ModeBadge mode={s.mode} />
                         <ConfidenceBadge level={s.phazeConfidence} />

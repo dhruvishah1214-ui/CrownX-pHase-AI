@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ModeBadge, StatusBadge, ConfidenceBadge } from './Badges';
 import { formatNiceDate } from '../utils/date';
+import { getSessionKindLabel } from '../data/initialData';
 
 function parseTimeRange(dateStr, timeStr) {
   const clean = (timeStr || '14:00 – 17:30').replace(/\s+/g, '');
@@ -196,7 +197,7 @@ export function SessionDrawer({
                 {dept?.shortName || dept?.name}
               </span>
               <span className="badge" style={{ background: 'var(--surface-muted)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                {sessionKind === 'Support Session' ? 'Support' : 'Main'}
+                {getSessionKindLabel(sessionKind)}
               </span>
               <ModeBadge mode={session.mode} />
               <StatusBadge status={session.bookingStatus} />
@@ -228,6 +229,7 @@ export function SessionDrawer({
                 <select id="sess-kind" className="select" value={sessionKind} disabled={!canEditSchedule} onChange={(e) => setSessionKind(e.target.value)}>
                   <option value="Main Session">Main Session (3–4h)</option>
                   <option value="Support Session">Support Session (2h)</option>
+                  <option value="Carry-Forward">Carry-Forward Session</option>
                 </select>
               </div>
             </div>

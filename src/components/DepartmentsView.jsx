@@ -2,6 +2,7 @@ import React, { useMemo, useState, useRef } from 'react';
 import { Plus, Trash2, CalendarPlus, Calendar, RotateCcw } from 'lucide-react';
 import { ConfidenceBadge, ModeBadge, StatusBadge } from './Badges';
 import { formatNiceDate } from '../utils/date';
+import { getSessionKindLabel } from '../data/initialData';
 
 export function DepartmentsView({
   departments,
@@ -277,7 +278,7 @@ export function DepartmentsView({
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span className="badge" style={{ background: '#ffffff', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
-                      {s.sessionKind === 'Support Session' ? 'Support' : 'Main'}
+                      {getSessionKindLabel(s.sessionKind)}
                     </span>
                     <ModeBadge mode={s.mode} />
                     <StatusBadge status={s.bookingStatus} />

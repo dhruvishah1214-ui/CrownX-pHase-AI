@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { MONTHS } from './data/initialData';
+import { MONTHS, CARRY_FORWARD_QUOTA } from './data/initialData';
 import { usePortalStore } from './hooks/usePortalStore';
 import { CalendarView } from './components/CalendarView';
 import { DepartmentsView } from './components/DepartmentsView';
@@ -24,7 +24,10 @@ const MANTHAN_PIN = import.meta.env.VITE_MANTHAN_PIN || '2012';
 
 function computeMonthStats(monthObj, sessions) {
   const mSessions = sessions.filter(
-    (s) => s.month === monthObj.id && s.bookingStatus !== 'Open Slot'
+    (s) =>
+      s.month === monthObj.id &&
+      s.bookingStatus !== 'Open Slot' &&
+      s.sessionKind !== 'Carry-Forward'
   );
   const requested = mSessions.filter((s) => s.bookingStatus === 'HOD Requested').length;
   const confirmed = mSessions.filter((s) => s.bookingStatus === 'Confirmed').length;
@@ -52,6 +55,24 @@ function computeMonthStats(monthObj, sessions) {
   if (q.supportOnline > 0) leftParts.push(`${left.supportOnline} Support Online`);
 
   return { requested, confirmed, done, remainingTotal, leftParts };
+}
+
+function computeCarryForwardStats(sessions) {
+  const cfSessions = sessions.filter(
+    (s) => s.bookingStatus !== 'Open Slot' && s.sessionKind === 'Carry-Forward'
+  );
+  const requested = cfSessions.filter((s) => s.bookingStatus === 'HOD Requested').length;
+  const confirmed = cfSessions.filter((s) => s.bookingStatus === 'Confirmed').length;
+  const done = cfSessions.filter((s) => s.bookingStatus === 'Completed').length;
+  const remainingTotal = Math.max(0, CARRY_FORWARD_QUOTA.plannedTotal - (requested + confirmed + done));
+  return {
+    planned: CARRY_FORWARD_QUOTA.plannedTotal,
+    requested,
+    confirmed,
+    done,
+    remainingTotal,
+    firstMonth: cfSessions[0]?.month || null,
+  };
 }
 
 export default function App() {
@@ -113,7 +134,8 @@ export default function App() {
       month: m,
       ...computeMonthStats(m, sessions),
     }));
-    const totals = rows.reduce(
+    const carryForward = computeCarryForwardStats(sessions);
+    const monthTotals = rows.reduce(
       (acc, r) => ({
         planned: acc.planned + r.month.plannedTotal,
         requested: acc.requested + r.requested,
@@ -123,7 +145,14 @@ export default function App() {
       }),
       { planned: 0, requested: 0, confirmed: 0, done: 0, remainingTotal: 0 }
     );
-    return { rows, totals };
+    const totals = {
+      planned: monthTotals.planned + carryForward.planned,
+      requested: monthTotals.requested + carryForward.requested,
+      confirmed: monthTotals.confirmed + carryForward.confirmed,
+      done: monthTotals.done + carryForward.done,
+      remainingTotal: monthTotals.remainingTotal + carryForward.remainingTotal,
+    };
+    return { rows, carryForward, totals };
   }, [sessions]);
 
   const handleOpenQuickBookDate = (dateStr) => {
@@ -220,10 +249,10 @@ export default function App() {
           <div className="tracker-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <strong style={{ fontSize: 13.5, color: 'var(--text)' }}>
-                3-Month Session Tracker ({trackerRows.totals.done} / {trackerRows.totals.planned} Done)
+                Session Tracker ({trackerRows.totals.done} / {trackerRows.totals.planned} Done)
               </strong>
               <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>
-                24 Main · 15 Support
+                24 Main · 15 Support · 1 Carry-Forward
               </span>
             </div>
             <button
@@ -284,9 +313,49 @@ export default function App() {
                       </td>
                     </tr>
                   ))}
+                  <tr
+                    onClick={() => {
+                      if (trackerRows.carryForward.remainingTotal > 0) {
+                        setBookingPrefillSlot({
+                          deptId: 'hr',
+                          date: `${activeMonthId}-13`,
+                          sessionKind: 'Carry-Forward',
+                          mode: activeMonthId === '2027-03' ? 'Online' : 'In-Person',
+                          durationHours: 3.5,
+                          time: '14:00 – 17:30',
+                        });
+                        setBookingModalOpen(true);
+                      } else if (trackerRows.carryForward.firstMonth) {
+                        setActiveMonthId(trackerRows.carryForward.firstMonth);
+                        setActiveTab('calendar');
+                      }
+                    }}
+                  >
+                    <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{CARRY_FORWARD_QUOTA.shortLabel}</td>
+                    <td style={{ color: 'var(--text-muted)' }}>
+                      <strong>{CARRY_FORWARD_QUOTA.plannedTotal}</strong> · {CARRY_FORWARD_QUOTA.planText}
+                    </td>
+                    <td className="num-col">
+                      <span style={{ color: trackerRows.carryForward.requested > 0 ? 'var(--amber)' : 'var(--text-soft)', fontWeight: 700 }}>
+                        {trackerRows.carryForward.requested}
+                      </span>
+                    </td>
+                    <td className="num-col">
+                      <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{trackerRows.carryForward.confirmed}</span>
+                    </td>
+                    <td className="num-col">
+                      <span style={{ color: 'var(--green)', fontWeight: 700 }}>{trackerRows.carryForward.done}</span>
+                    </td>
+                    <td style={{ color: 'var(--text-muted)' }}>
+                      <strong>{trackerRows.carryForward.remainingTotal}</strong>{' '}
+                      <span style={{ fontSize: 11.5, color: 'var(--text-soft)' }}>
+                        ({trackerRows.carryForward.remainingTotal} Carry-Forward)
+                      </span>
+                    </td>
+                  </tr>
                   <tr className="tracker-total-row">
                     <td>Total</td>
-                    <td>{trackerRows.totals.planned} Sessions (24 Main · 15 Support)</td>
+                    <td>{trackerRows.totals.planned} Sessions (24 Main · 15 Support + 1 Carry-Forward)</td>
                     <td className="num-col">{trackerRows.totals.requested}</td>
                     <td className="num-col">{trackerRows.totals.confirmed}</td>
                     <td className="num-col">{trackerRows.totals.done}</td>
@@ -418,7 +487,7 @@ export default function App() {
 
       {bookingModalOpen && (
         <BookSessionModal
-          key={`${bookingPrefillDate}-${bookingPrefillSlot?.deptId || 'default'}`}
+          key={`${bookingPrefillDate}-${bookingPrefillSlot?.deptId || 'default'}-${bookingPrefillSlot?.sessionKind || 'main'}`}
           departments={departments}
           unavailableDates={unavailableDates}
           sessions={sessions}
